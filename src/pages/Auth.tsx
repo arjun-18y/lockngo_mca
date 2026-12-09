@@ -81,7 +81,12 @@ export default function Auth() {
         navigate(redirectPath);
       }
     } catch (error: any) {
-      toast.error(error.message || "An error occurred");
+      const message = error?.message || "An error occurred";
+      if (message.toLowerCase().includes("failed to fetch")) {
+        toast.error("Cannot reach Supabase. Check VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env, then restart npm run dev.");
+      } else {
+        toast.error(message);
+      }
     } finally {
       setLoading(false);
     }

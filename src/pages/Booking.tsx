@@ -211,8 +211,8 @@ export default function Booking() {
     setBookingStatusMessage(null);
     
     try {
-      const selectedLockerData = lockers.find((locker) => locker.size === selectedLockerSize);
-      if (!selectedLockerData) {
+      const selectedLockerOption = lockerSizeOptions.find((option) => option.size === selectedLockerSize);
+      if (!selectedLockerOption) {
         toast.error("No lockers available for selected size. Please try another size.");
         return;
       }
@@ -228,51 +228,36 @@ export default function Booking() {
 
       // Generate PIN code
       const pinCode = Math.floor(1000 + Math.random() * 9000).toString();
-      
-      // Create booking
-      const { data: booking, error: bookingError } = await supabase
-        .from("bookings")
-        .insert({
-          user_id: user.id,
-          station_id: selectedStation,
-          locker_id: selectedLockerData.id,
-          start_time: startDate.toISOString(),
-          end_time: endDate.toISOString(),
-          duration_type: durationType,
-          amount,
-          payment_status: "pending",
-          pin_code: pinCode,
-        })
-        .select()
-        .single();
 
-      if (bookingError) throw bookingError;
+      const { data: reservation, error: reservationError } = await supabase.rpc(
+        "reserve_locker_booking",
+        {
+          p_station_id: selectedStation,
+          p_locker_size: selectedLockerSize,
+          p_start_time: startDate.toISOString(),
+          p_end_time: endDate.toISOString(),
+          p_duration_type: durationType,
+          p_amount: amount,
+          p_pin_code: pinCode,
+        }
+      );
 
-      // Update locker status
-      const { error: lockerUpdateError } = await supabase
-        .from("lockers")
-        .update({ status: "booked", current_booking_id: booking.id })
-        .eq("id", selectedLockerData.id);
-      if (lockerUpdateError) throw lockerUpdateError;
+      if (reservationError) throw reservationError;
 
-      // In a real app, integrate Razorpay here
-      // For now, mark as completed
-      const { error: bookingUpdateError } = await supabase
-        .from("bookings")
-        .update({ payment_status: "completed" })
-        .eq("id", booking.id);
-      if (bookingUpdateError) throw bookingUpdateError;
+      const booking =
+        reservation && typeof reservation === "object"
+          ? (reservation as {
+              booking_id: string;
+              locker_number: string;
+              locker_size: string;
+            })
+          : null;
 
-      const { error: paymentInsertError } = await supabase
-        .from("payments")
-        .insert({
-          booking_id: booking.id,
-          user_id: user.id,
-          amount,
-          payment_method: "razorpay",
-          status: "completed",
-        });
-      if (paymentInsertError) throw paymentInsertError;
+      if (!booking?.booking_id) {
+        throw new Error("Booking was created, but the server did not return booking details.");
+      }
+
+      await fetchLockers(selectedStation);
 
       const selectedStationData = stations.find((station) => station.id === selectedStation);
       if (user?.email) {
@@ -284,11 +269,11 @@ export default function Booking() {
             },
             body: JSON.stringify({
               to: user.email,
-              bookingId: booking.id,
+              bookingId: booking.booking_id,
               stationName: selectedStationData?.name || "Selected Station",
               stationCity: selectedStationData?.city || "",
-              lockerNumber: selectedLockerData?.locker_number || "N/A",
-              lockerSize: selectedLockerData?.size || "N/A",
+              lockerNumber: booking.locker_number || selectedLockerOption.sampleLocker.locker_number,
+              lockerSize: booking.locker_size || selectedLockerOption.size,
               startTime: startDate.toISOString(),
               endTime: endDate.toISOString(),
               durationType,

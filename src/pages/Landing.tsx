@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { Lock, Shield, Clock, MapPin, Camera, CheckCircle } from "lucide-react";
+import { Lock, Shield, Clock, Camera } from "lucide-react";
 import heroImage from "@/assets/hero-image.jpg";
 
 export default function Landing() {
@@ -103,54 +103,6 @@ export default function Landing() {
                 </p>
               </CardContent>
             </Card>
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works Section */}
-      <section className="py-20">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">How It Works</h2>
-            <p className="text-muted-foreground">Simple, fast, and secure in just 3 steps</p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
-            <div className="text-center space-y-4">
-              <div className="mx-auto h-16 w-16 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-2xl font-bold">
-                1
-              </div>
-              <h3 className="text-xl font-semibold">Choose Location</h3>
-              <p className="text-muted-foreground">
-                Select your railway station and preferred locker size
-              </p>
-            </div>
-
-            <div className="text-center space-y-4">
-              <div className="mx-auto h-16 w-16 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-2xl font-bold">
-                2
-              </div>
-              <h3 className="text-xl font-semibold">Book & Pay</h3>
-              <p className="text-muted-foreground">
-                Choose duration, make secure payment via Razorpay
-              </p>
-            </div>
-
-            <div className="text-center space-y-4">
-              <div className="mx-auto h-16 w-16 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-2xl font-bold">
-                3
-              </div>
-              <h3 className="text-xl font-semibold">Access with QR/PIN</h3>
-              <p className="text-muted-foreground">
-                Receive QR code & PIN, access your locker anytime
-              </p>
-            </div>
-          </div>
-
-          <div className="text-center mt-12">
-            <Link to="/stations">
-              <Button size="lg">Get Started Now</Button>
-            </Link>
           </div>
         </div>
       </section>

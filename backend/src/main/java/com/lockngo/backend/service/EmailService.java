@@ -7,6 +7,8 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailAuthenticationException;
+import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -46,7 +48,18 @@ public class EmailService {
         message.setSubject("LockNGo Booking Confirmed (" + request.bookingId() + ")");
         message.setText(buildMessageBody(request));
 
-        mailSender.send(message);
+        try {
+            mailSender.send(message);
+        } catch (MailAuthenticationException ex) {
+            throw new BadRequestException(
+                    "Email authentication failed. Verify MAIL_USERNAME and MAIL_APP_PASSWORD "
+                            + "(Gmail app password must be 16 chars, no spaces)."
+            );
+        } catch (MailException ex) {
+            throw new BadRequestException(
+                    "Unable to send email via SMTP. Check MAIL_HOST/MAIL_PORT and network access."
+            );
+        }
     }
 
     private String buildMessageBody(BookingConfirmationEmailRequest request) {

@@ -1,64 +1,58 @@
-# LockNGo Setup Guide
+# LockNGo Local Setup
 
-This guide helps a new developer run the project locally.
+This guide covers the React frontend, Supabase project, and optional Spring Boot email backend.
 
-## 1) Clone Repository
+## Requirements
 
-```bash
-git clone https://github.com/arjun-18y/lockn-go-ind-main.git
-cd lockn-go-ind-main/lockn-go-ind-main
+- Node.js and npm
+- Java 17
+- Maven
+- A Supabase project for authentication and app data
+- A Gmail account with 2-Step Verification and an App Password, if booking emails are needed
+
+## 1. Install frontend dependencies
+
+From the repository root:
+
+```powershell
+npm.cmd install
 ```
 
-## 2) Install Dependencies
+On Windows, use `npm.cmd` if PowerShell blocks the `npm` script.
 
-```bash
-npm install
-```
+## 2. Configure Supabase
 
-## 3) Configure Environment
+Create or select a Supabase project. In **Project Settings → API Keys**, copy the Project URL and the **publishable** key. The legacy `anon` key also works. Never use a `service_role` or `secret` key in the frontend.
 
-Create a `.env` file in this folder (`lockn-go-ind-main/lockn-go-ind-main`) with:
+Copy `.env.example` to `.env` in the repository root, then set your own project's values. Do not commit `.env`:
 
 ```env
-VITE_SUPABASE_URL="https://<your-project-ref>.supabase.co"
-VITE_SUPABASE_PUBLISHABLE_KEY="<your-anon-key>"
-VITE_SUPABASE_PROJECT_ID="<your-project-ref>"
-VITE_BACKEND_URL="http://localhost:8081"
+VITE_SUPABASE_URL=https://<project-ref>.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=<publishable-key-or-legacy-anon-key>
+VITE_BACKEND_URL=http://localhost:8082
 ```
 
-Notes:
-- `VITE_*` variables are public client-side variables.
-- Do not put service role keys or private secrets in `.env`.
+These `VITE_*` values are exposed to the browser. Only put the Supabase URL, publishable/anon key, and local backend URL here. Do not put database passwords, Gmail App Passwords, or Supabase secret keys in this file.
 
-## 4) Setup Supabase Database (SQL Migrations)
+### Set up the database schema
 
-Open Supabase SQL Editor and run these files in order:
+For a **new, empty Supabase project**, open its SQL Editor and run the migration files below, one at a time, in filename order:
 
 1. `supabase/migrations/20251109072522_32db03a4-3d34-4c44-889b-a91f99d8e5c8.sql`
 2. `supabase/migrations/20260307223000_booking_lifecycle_controls.sql`
 3. `supabase/migrations/20260308091500_admin_incidents.sql`
+4. `supabase/migrations/20260312110000_dynamic_locker_sizes_and_station_seed.sql`
+5. `supabase/migrations/20260312123000_india_50_station_seed_and_size_dimensions.sql`
+6. `supabase/migrations/20260312133000_auto_seed_india_50_stations.sql`
+7. `supabase/migrations/20260316194500_atomic_booking_reservation.sql`
 
-If Supabase warns about destructive operations (`DROP TRIGGER IF EXISTS ...`), this is expected for idempotent trigger creation in migration 3.
+These create the app tables, policies, booking functions, incident support, and sample station/locker data. Don’t rerun the initial schema migration on a project that already has these tables.
 
-## 5) Run Frontend
+### Configure local authentication
 
-```bash
-npm run dev
-```
+In Supabase Auth settings, set the local Site URL to `http://localhost:8080` and allow that URL for redirects. For local development, you can turn off email confirmation. Supabase’s default email sender is restricted; configure a custom SMTP provider if confirmation emails must reach users outside your Supabase organization.
 
-Open the URL printed by Vite (commonly `http://localhost:8080` or `http://localhost:5173`).
-
-## 6) Authentication Setup Notes
-
-- If login says `Email not confirmed`, either:
-  - confirm email from inbox, or
-  - disable email confirmation in Supabase Auth (dev-only).
-- If signup shows rate-limit errors, wait and retry later or use a different email.
-
-## 7) Make an Admin User (Optional)
-
-1. In Supabase Dashboard -> `Authentication` -> `Users`, copy the user UUID.
-2. Run:
+Users from another Supabase project do not transfer automatically. Sign up again in this project. To make a user an admin, copy their UUID from **Authentication → Users** and run:
 
 ```sql
 insert into public.user_roles (user_id, role)
@@ -66,84 +60,52 @@ values ('<USER_UUID>', 'admin')
 on conflict (user_id, role) do nothing;
 ```
 
-3. Login again with that user. Admin users are redirected to `/admin`.
+## 3. Run the frontend
 
-## 8) Verify Admin Role
-
-```sql
-select user_id, role
-from public.user_roles
-where user_id = '<USER_UUID>';
-```
-
-You should see `role = admin`.
-
-## 9) Common Issues
-
-### Admin page redirects to dashboard
-- User does not have `admin` role in `public.user_roles`.
-- Role was inserted in a different Supabase project than the one in `.env`.
-
-### Admin page blank
-- Open browser console and check first red error line.
-- Ensure latest code is pulled and migrations are executed.
-
-### RPC function not found (e.g. `cancel_booking`)
-- Run migration `20260307223000_booking_lifecycle_controls.sql`.
-- Then run:
-
-```sql
-notify pgrst, 'reload schema';
-```
-
-### No stations/lockers visible
-- Insert sample station + lockers from admin panel or SQL.
-
-## 10) Booking Confirmation Email (Gmail SMTP, No Domain Needed)
-
-Booking confirmation emails are sent from Spring backend endpoint:
-`POST /api/email/booking-confirmation`
-
-Set these backend environment variables before running `mvn spring-boot:run`:
-
-```bash
-MAIL_USERNAME=<your_gmail_address>
-MAIL_APP_PASSWORD=<your_16_char_google_app_password>
-MAIL_FROM=<your_gmail_address>
-```
-
-PowerShell (Windows) quick run:
+From the repository root:
 
 ```powershell
-cd "E:\project\sem 6\shreyas\lockn-go-ind-main\lockn-go-ind-main\backend"
-$env:DB_URL="jdbc:postgresql://db.<your-project-ref>.supabase.co:5432/postgres?sslmode=require"
-$env:DB_USER="<supabase_db_user>"
-$env:DB_PASSWORD="<supabase_db_password>"
-$env:MAIL_USERNAME="<your_gmail_address>"
-$env:MAIL_APP_PASSWORD="<your_16_char_google_app_password>"
-$env:MAIL_FROM="<your_gmail_address>"
+npm.cmd run dev -- --host 127.0.0.1
+```
+
+Open `http://127.0.0.1:8080`. Keep this terminal open. Restart the Vite server after changing `.env`.
+
+## 4. Configure booking confirmation email (optional)
+
+Booking data is saved in Supabase. Sending the confirmation email is a separate optional feature provided by the Spring Boot backend at `http://localhost:8082`.
+
+### Gmail setup
+
+Use a Gmail account you control; it does not need to be a special `noreply` account. Turn on Google 2-Step Verification, then create an App Password from your Google Account’s **Security → App passwords** page. Use that App Password, not your normal Gmail password. Keep it private and revoke it if it is exposed.
+
+### Start the backend
+
+The backend also needs a database connection. In Supabase, open **Connect → Session pooler** and copy the host and username. Use the database password for the project. The backend stores its own tables with the `backend_` prefix.
+
+Open a **second PowerShell window** in the repository root and run the following, replacing the pooler host, username, and Gmail address. The password prompts hide what you type. Run each line as shown; do not add trailing backslashes.
+
+```powershell
+Set-Location .\backend
+$env:PORT = "8082"
+$env:DB_URL = "jdbc:postgresql://<session-pooler-host>:5432/postgres?sslmode=require"
+$env:DB_USER = "<session-pooler-username>"
+$db = Read-Host "Supabase database password" -AsSecureString
+$env:DB_PASSWORD = [System.Net.NetworkCredential]::new("", $db).Password
+$env:MAIL_USERNAME = "<your-gmail-address>"
+$mail = Read-Host "Google App Password" -AsSecureString
+$env:MAIL_APP_PASSWORD = ([System.Net.NetworkCredential]::new("", $mail).Password).Replace(" ", "")
+$env:MAIL_FROM = $env:MAIL_USERNAME
 mvn spring-boot:run
 ```
 
-Notes:
-- Enable 2-Step Verification on your Google account first.
-- Generate App Password from Google account security settings.
-- Keep `VITE_BACKEND_URL` pointing to your backend URL (default: `http://localhost:8081`).
+Keep this terminal open. A successful start shows `Started LockNGoBackendApplication`. The database and mail variables must be set in the same PowerShell window that runs Maven. They are not stored in `.env`.
 
-After this, each successful booking triggers an email to the logged-in user through Gmail SMTP.
+If you change `VITE_BACKEND_URL`, restart the frontend too. A booking can succeed even if email delivery fails; the booking is not emailed retroactively after fixing SMTP.
 
-## 11) Backend (Optional)
+## Troubleshooting
 
-Current frontend is Supabase-first, but booking email now uses backend SMTP.
-To enable booking emails, run backend too:
-
-```bash
-cd backend
-mvn spring-boot:run
-```
-
-Backend DB config supports both:
-- Supabase Postgres via `DB_URL`, `DB_USER`, `DB_PASSWORD`
-- MySQL fallback via `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
-
-Backend entities use `backend_*` table names to avoid collisions with frontend Supabase tables.
+- **Cannot reach Supabase:** Check the URL/key in `.env`, confirm Supabase Auth and PostgREST are healthy, then restart Vite.
+- **Email HTTP 404:** The Spring backend is not running at `VITE_BACKEND_URL`, or the URL points to a frontend server. Start the backend on port 8082.
+- **Email authentication failed:** Verify `MAIL_USERNAME` is the account that created the App Password, 2-Step Verification is enabled, and the newly generated App Password was entered at the hidden prompt. Do not put the password in the prompt text.
+- **Backend database connection failed:** Recheck the Session pooler host, username, project database password, and port from Supabase’s Connect dialog.
+- **Email confirmation signup is restricted:** Supabase’s default SMTP is limited. Disable confirmation for local-only development or configure custom SMTP for wider delivery.
